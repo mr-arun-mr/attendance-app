@@ -1,9 +1,27 @@
 import json
 import numpy as np
-import face_recognition
 import cv2
 from typing import Optional
 from app.core.config import settings
+
+# Deferred import: only resolved when face recognition is actually called.
+# This allows the app to start (health checks, auth, etc.) even if
+# face_recognition / dlib models are not installed in the current environment.
+_face_recognition = None
+
+
+def _fr():
+    global _face_recognition
+    if _face_recognition is None:
+        try:
+            import face_recognition as _fr_module
+            _face_recognition = _fr_module
+        except ImportError as exc:
+            raise RuntimeError(
+                "face_recognition is not installed. "
+                "Run: pip install face-recognition"
+            ) from exc
+    return _face_recognition
 
 
 def extract_embedding(image_bytes: bytes) -> Optional[list[float]]:
@@ -13,7 +31,7 @@ def extract_embedding(image_bytes: bytes) -> Optional[list[float]]:
     if img_bgr is None:
         return None
     img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-    encodings = face_recognition.face_encodings(img_rgb)
+    encodings = _fr().face_encodings(img_rgb)
     if not encodings:
         return None
     return encodings[0].tolist()
@@ -98,8 +116,8 @@ def detect_faces_in_frame(
         return frame_bytes, [], []
 
     img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-    face_locations = face_recognition.face_locations(img_rgb)
-    face_encodings = face_recognition.face_encodings(img_rgb, face_locations)
+    face_locations = _fr().face_locations(img_rgb)
+    face_encodings = _fr().face_encodings(img_rgb, face_locations)
 
     id_emb_pairs = [(uid, emb) for uid, _, emb in stored_embeddings]
     name_map = {uid: name for uid, name, _ in stored_embeddings}
