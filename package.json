@@ -1,0 +1,25 @@
+{
+  "name": "attendance-app",
+  "version": "1.0.0",
+  "description": "AI Attendance System — Desktop",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "dev:backend": "cd backend && python3 start.py",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev": "concurrently -n backend,frontend,electron -c blue,green,yellow \"npm run dev:backend\" \"npm run dev:frontend\" \"wait-on http://127.0.0.1:8000/health http://localhost:5173 && electron .\"",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend:linux": "cd backend && bash build.sh",
+    "build:backend:mac": "cd backend && bash build.sh",
+    "build:backend:win": "cd backend && build.bat",
+    "dist:linux": "npm run build:frontend && npm run build:backend:linux && electron-builder --linux",
+    "dist:mac": "npm run build:frontend && npm run build:backend:mac && electron-builder --mac",
+    "dist:win": "npm run build:frontend && npm run build:backend:win && electron-builder --win"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.0",
+    "wait-on": "^7.2.0"
+  }
+}
